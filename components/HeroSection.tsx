@@ -10,13 +10,13 @@ export function HeroSection() {
           <span className="hero-kicker">DESIGN × AI · PERSONAL SITE</span>
           <h1>
             <span className="hero-greeting">你好，我是</span>
-            <span className="hero-name">刘露露&nbsp;👋🏻</span>
+            <span className="hero-name">刘露露&nbsp;</span>
           </h1>
           <p className="hero-positioning">
             设计出身，现在站在体验与 AI 模型的交界处。
           </p>
           <p className="hero-intro">
-            学过 UI 交互与工业设计，目前在字节跳动做模型运营。日常和 AI 策略、工作流、AIGC 评测打交道，也喜欢把脑子里的点子亲手做成顺手的小工具。
+            目前在字节跳动做模型运营。日常和 AI 策略、工作流、AIGC 评测打交道，也喜欢把脑子里的点子亲手做成顺手的小工具。
           </p>
           <div className="identity-tags" aria-label="身份标签">
             <span>设计背景</span>

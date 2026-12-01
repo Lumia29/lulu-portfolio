@@ -16,7 +16,7 @@ export function HeroSection() {
             设计出身，现在站在体验与 AI 模型的交界处。
           </p>
           <p className="hero-intro">
-            目前在字节跳动做模型运营。日常和 AI 策略、工作流、AIGC 评测打交道，也喜欢把脑子里的点子亲手做成顺手的小工具。
+            目前在字节跳动做模型运营。日常和 AI 策略、工作流、AIGC 评测打交道，也爱把脑子里的想法做成顺手的小工具。
           </p>
           <div className="identity-tags" aria-label="身份标签">
             <span>设计背景</span>

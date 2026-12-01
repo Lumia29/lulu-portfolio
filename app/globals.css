@@ -667,3 +667,224 @@ main { position:relative; z-index:1; }
   *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .site-noise,.site-gradient { transform:none !important; }
 }
+
+/* =========================================================
+   Designer Polish Pass · 暖纸白杂志风（去蓝紫 AI 味）
+   ========================================================= */
+
+:root {
+  --bg: #faf8f3;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-strong: #ffffff;
+  --surface-soft: #f2eee6;
+  --text: #1f1d1a;
+  --muted: #6b655d;
+  --line: rgba(31, 29, 26, 0.1);
+  --primary: #2e5c8a;        /* 克制的晴空钴蓝，替代 AI 蓝紫 */
+  --primary-strong: #214569;
+  --accent: #d96b4e;         /* 温润陶土橘，作为点睛色 */
+  --mint: #4a8b7c;
+  --shadow: 0 10px 30px rgba(31, 29, 26, 0.05);
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+}
+
+/* 1. 彻底去掉 AI 蓝紫渐变背景与模糊大光球，改用通透纸感底色 */
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.site-gradient {
+  display: none;
+}
+
+.site-noise {
+  opacity: 0.045;
+  background-size: 48px 48px;
+}
+
+/* 2. 修复中文衬线标题字距，建立设计师排版节奏 */
+.section-heading-title,
+.hero-copy h1,
+.hero-positioning,
+.featured-project-card h3 {
+  font-family: "Noto Serif SC", "Songti SC", "Baskerville", Georgia, serif;
+  letter-spacing: -0.015em;
+  line-height: 1.24;
+  color: var(--text);
+}
+
+.hero-copy h1 {
+  font-size: clamp(2.8rem, 4vw, 3.85rem);
+  line-height: 1.15;
+}
+
+.hero-positioning {
+  color: #3d3934;
+}
+
+.hero-intro {
+  color: var(--muted);
+}
+
+.section-heading-title {
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  margin-top: 10px;
+}
+
+.section-heading p {
+  font-size: 0.98rem;
+  line-height: 1.85;
+}
+
+/* 3. 眉标精致化：用陶土橘小圆点替代粗重纯英文 */
+.section-eyebrow,
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.section-eyebrow::before,
+.hero-kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* 4. 导航、按钮与标签：去毛玻璃膨胀感，改用利落线条 */
+.nav-shell {
+  padding: 10px 14px;
+  border-color: var(--line);
+  background: rgba(250, 248, 243, 0.86);
+  box-shadow: 0 6px 20px rgba(31, 29, 26, 0.04);
+}
+
+.brand-orb {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  box-shadow: none;
+}
+
+.nav-link {
+  font-size: 0.88rem;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.nav-link.is-active {
+  font-weight: 600;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.button-primary {
+  background: var(--text);
+  color: #faf8f3;
+  box-shadow: 0 8px 18px rgba(31, 29, 26, 0.14);
+}
+
+.button-primary:hover {
+  background: var(--primary);
+  box-shadow: 0 10px 22px rgba(46, 92, 138, 0.22);
+}
+
+.button-secondary {
+  border-color: var(--line);
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.button-secondary:hover {
+  border-color: rgba(31, 29, 26, 0.28);
+  background: #ffffff;
+}
+
+.text-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.tag,
+.identity-tags span {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border-color: var(--line);
+  background: var(--surface-strong);
+  color: var(--muted);
+}
+
+/* 5. 卡片、人像框与项目配图区：去掉蓝紫底色，统一暖纸质感 */
+.surface-card,
+.featured-project-card,
+.hero-portrait {
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.hero-portrait {
+  background: var(--surface-strong);
+}
+
+.hero-photo-frame {
+  background: var(--surface-soft);
+}
+
+.featured-project-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(31, 29, 26, 0.22);
+  box-shadow: 0 16px 36px rgba(31, 29, 26, 0.08);
+}
+
+.featured-project-visual,
+.featured-project-card:nth-child(2) .featured-project-visual,
+.featured-project-card:nth-child(3) .featured-project-visual {
+  background: var(--surface-soft);
+}
+
+.project-card-topline span:first-child {
+  width: 28px;
+  height: 28px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--surface-soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.capability-item {
+  transition: background 0.25s ease;
+}
+
+.capability-item:hover {
+  background: #fdfcf9;
+}
+
+.capability-number {
+  font-weight: 600;
+  color: var(--accent);
+}

@@ -8,7 +8,7 @@ export function SiteFooter() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <p className="footer-kicker">Lulu Liu</p>
-          <h3>把复杂问题，变成清晰、可信、可落地的 AI 产品。</h3>
+          <h3>用设计的直觉理解人，用 AI 的方式解决具体问题。</h3>
           <p>{siteMeta.description}</p>
         </div>
         <div className="footer-column">

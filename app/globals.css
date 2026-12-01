@@ -934,3 +934,31 @@ body {
   font-weight: 600;
   color: var(--text);
 }
+
+/* =========================================================
+   Micro-Polish · 修复双栏卡片齐平与中文断行
+   ========================================================= */
+
+/* 1. 强制项目 02 / 03 的浅米色配图区等高，让双栏分界线完全齐平 */
+.featured-project-card:not(.is-flagship) .featured-project-visual {
+  height: 356px;
+  flex-shrink: 0;
+}
+
+/* 2. 修复首屏副标题「体验」被劈开的问题 */
+.hero-positioning {
+  font-size: clamp(1.55rem, 1.9vw, 1.92rem);
+  text-wrap: normal;
+}
+
+/* 3. 修复 About 标题「交道」单独掉行的问题 */
+.about-preview-section .section-heading-title {
+  font-size: clamp(1.85rem, 2.8vw, 2.55rem);
+  text-wrap: normal;
+}
+
+/* 4. 稍微收紧思考区 4 张小卡片的标题字号，减少孤字换行 */
+.capability-item h3 {
+  font-size: 1rem;
+  line-height: 1.5;
+}

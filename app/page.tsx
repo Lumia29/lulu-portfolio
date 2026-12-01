@@ -19,16 +19,31 @@ export default function HomePage() {
 
       <section className="section-block capability-section">
         <div className="container">
-          <SectionHeading eyebrow="HOW I WORK" title="不是技能清单，而是一套反复被验证的方法" description="从个人 AI 产品到真实企业场景，我持续用同一套方式拆解问题、划定边界、建立评测并重构流程。" />
+          <SectionHeading
+            eyebrow="01 / THINKING"
+            title="做 AI 产品时，我习惯先看这四件事"
+            description="从画界面到搭模型工作流，工具一直在换，但拆解问题的直觉和审美要求没变。"
+          />
           <CapabilityEvidence />
         </div>
       </section>
 
       <section id="projects" className="section-block section-anchor">
         <div className="container">
-          <SectionHeading eyebrow="FEATURED PROJECTS" title="用三个项目，证明完整的 AI 产品与策略能力" description="首页负责建立认知，Case Study 负责展开问题、判断、取舍与验证。" action={<Link href="/projects" className="text-link">查看全部项目 ↗</Link>} />
+          <SectionHeading
+            eyebrow="02 / SELECTED WORKS"
+            title="近期做过的三个 AI 项目"
+            description="有给自己写的小工具，也有大厂真实业务里的模型与评测实践。"
+            action={
+              <Link href="/projects" className="text-link">
+                全部项目 ↗
+              </Link>
+            }
+          />
           <div className="featured-project-grid">
-            {featuredProjects.map((project) => <FeaturedProjectCard key={project.slug} project={project} source="home" />)}
+            {featuredProjects.map((project) => (
+              <FeaturedProjectCard key={project.slug} project={project} source="home" />
+            ))}
           </div>
         </div>
       </section>
@@ -36,14 +51,22 @@ export default function HomePage() {
       <section className="section-block about-preview-section">
         <div className="container about-preview-grid">
           <div>
-            <SectionHeading eyebrow="ABOUT" title="一条从体验判断到 AI 产品化实践的连续路径" />
+            <SectionHeading eyebrow="03 / ABOUT" title="从画设计稿，到和 AI 模型打交道" />
             <p className="about-preview-lead">{about.intro}</p>
             <p>{about.story[1]}</p>
-            <Link href="/about" className="text-link">查看完整经历 ↗</Link>
+            <Link href="/about" className="text-link">
+              更多经历 ↗
+            </Link>
           </div>
           <div className="career-rail">
             {careerExperiences.slice(0, 3).map((item) => (
-              <article key={item.company}><span>{item.period}</span><h3>{item.company} · {item.role}</h3><p>{item.detail}</p></article>
+              <article key={item.company}>
+                <span>{item.period}</span>
+                <h3>
+                  {item.company} · {item.role}
+                </h3>
+                <p>{item.detail}</p>
+              </article>
             ))}
           </div>
         </div>
@@ -51,7 +74,7 @@ export default function HomePage() {
 
       <section id="contact" className="section-block section-last section-anchor">
         <div className="container">
-          <SectionHeading eyebrow="CONTACT" title="聊聊岗位、项目与 AI 产品问题" />
+          <SectionHeading eyebrow="04 / SAY HI" title="聊设计、聊 AI，或随便打个招呼" />
           <ContactPanel />
         </div>
       </section>

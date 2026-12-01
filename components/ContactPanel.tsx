@@ -43,7 +43,7 @@ export function ContactPanel({ page = false }: { page?: boolean }) {
   return (
     <div className={`contact-layout ${page ? "is-page" : ""}`}>
       <article className="contact-card surface-card">
-        <span className="section-eyebrow">Say Hello</span>
+        <span className="section-eyebrow">Email</span>
         <h3>欢迎来信，聊聊有趣的项目或想法。</h3>
         <p>
           无论是设计、AI 产品与评测交流，还是合作机会，随时可以给我发邮件。

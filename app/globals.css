@@ -669,28 +669,28 @@ main { position:relative; z-index:1; }
 }
 
 /* =========================================================
-   Designer Polish Pass · 暖纸白杂志风（去蓝紫 AI 味）
+   Designer Polish Pass v2 · 修复渐变带留存、卡片留白与对齐细节
    ========================================================= */
 
 :root {
   --bg: #faf8f3;
-  --surface: rgba(255, 255, 255, 0.92);
+  --surface: rgba(255, 255, 255, 0.94);
   --surface-strong: #ffffff;
   --surface-soft: #f2eee6;
   --text: #1f1d1a;
   --muted: #6b655d;
   --line: rgba(31, 29, 26, 0.1);
-  --primary: #2e5c8a;        /* 克制的晴空钴蓝，替代 AI 蓝紫 */
+  --primary: #2e5c8a;
   --primary-strong: #214569;
-  --accent: #d96b4e;         /* 温润陶土橘，作为点睛色 */
+  --accent: #d96b4e;
   --mint: #4a8b7c;
-  --shadow: 0 10px 30px rgba(31, 29, 26, 0.05);
-  --radius-xl: 22px;
+  --shadow: 0 8px 24px rgba(31, 29, 26, 0.04);
+  --radius-xl: 20px;
   --radius-lg: 16px;
   --radius-md: 12px;
 }
 
-/* 1. 彻底去掉 AI 蓝紫渐变背景与模糊大光球，改用通透纸感底色 */
+/* 1. 统一全站暖纸底色，清除 About 区块残留的蓝紫渐变横幅 */
 body {
   background: var(--bg);
   color: var(--text);
@@ -701,11 +701,17 @@ body {
 }
 
 .site-noise {
-  opacity: 0.045;
+  opacity: 0.04;
   background-size: 48px 48px;
 }
 
-/* 2. 修复中文衬线标题字距，建立设计师排版节奏 */
+.about-preview-section {
+  background: transparent !important;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 2. 修复中文衬线标题字距与层级 */
 .section-heading-title,
 .hero-copy h1,
 .hero-positioning,
@@ -717,7 +723,7 @@ body {
 }
 
 .hero-copy h1 {
-  font-size: clamp(2.8rem, 4vw, 3.85rem);
+  font-size: clamp(2.8rem, 4vw, 3.8rem);
   line-height: 1.15;
 }
 
@@ -730,7 +736,7 @@ body {
 }
 
 .section-heading-title {
-  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  font-size: clamp(2rem, 3.3vw, 3rem);
   margin-top: 10px;
 }
 
@@ -739,7 +745,7 @@ body {
   line-height: 1.85;
 }
 
-/* 3. 眉标精致化：用陶土橘小圆点替代粗重纯英文 */
+/* 3. 眉标精致化 */
 .section-eyebrow,
 .hero-kicker {
   display: inline-flex;
@@ -760,11 +766,11 @@ body {
   background: var(--accent);
 }
 
-/* 4. 导航、按钮与标签：去毛玻璃膨胀感，改用利落线条 */
+/* 4. 导航、按钮与标签 */
 .nav-shell {
   padding: 10px 14px;
   border-color: var(--line);
-  background: rgba(250, 248, 243, 0.86);
+  background: rgba(250, 248, 243, 0.88);
   box-shadow: 0 6px 20px rgba(31, 29, 26, 0.04);
 }
 
@@ -819,7 +825,7 @@ body {
 }
 
 .text-link {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--primary);
 }
@@ -834,10 +840,34 @@ body {
   color: var(--muted);
 }
 
-/* 5. 卡片、人像框与项目配图区：去掉蓝紫底色，统一暖纸质感 */
-.surface-card,
-.featured-project-card,
+/* 5. 修复首屏照片悬浮标签对齐 */
 .hero-portrait {
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+}
+
+.hero-photo-frame {
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.hero-portrait-note {
+  left: 26px;
+  right: 26px;
+  bottom: 26px;
+  padding: 12px 16px;
+  border: 1px solid rgba(31, 29, 26, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(31, 29, 26, 0.08);
+}
+
+/* 6. 修复 Thinking 四栏卡片中间过大的空白 */
+.surface-card,
+.featured-project-card {
   border: 1px solid var(--line);
   background: var(--surface-strong);
   box-shadow: var(--shadow);
@@ -846,18 +876,40 @@ body {
     box-shadow 0.28s ease;
 }
 
-.hero-portrait {
-  background: var(--surface-strong);
+.capability-item {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px;
+  transition: background 0.25s ease;
 }
 
-.hero-photo-frame {
-  background: var(--surface-soft);
+.capability-item:hover {
+  background: #fdfcf9;
 }
 
+.capability-item p {
+  min-height: auto;
+}
+
+.capability-item a {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.capability-number {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* 7. 项目卡片与联系区精修 */
 .featured-project-card:hover {
   transform: translateY(-4px);
   border-color: rgba(31, 29, 26, 0.22);
   box-shadow: 0 16px 36px rgba(31, 29, 26, 0.08);
+}
+
+.featured-project-card:not(.is-flagship) h3 {
+  font-size: 1.75rem;
 }
 
 .featured-project-visual,
@@ -876,15 +928,9 @@ body {
   border: 1px solid var(--line);
 }
 
-.capability-item {
-  transition: background 0.25s ease;
-}
-
-.capability-item:hover {
-  background: #fdfcf9;
-}
-
-.capability-number {
+.contact-email {
+  font-family: "Noto Serif SC", Georgia, serif;
+  font-size: 1.35rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--text);
 }

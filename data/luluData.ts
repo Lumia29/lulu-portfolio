@@ -4,12 +4,16 @@ export type Mode = "focus" | "chill";
 export interface HotspotItem {
   id: string;
   label: string;
+  focusLabel?: string;
+  chillLabel?: string;
   emoji: string;
   x: number; // 百分比定位，方便微调
   y: number;
   action: WindowId | "toggle-mode";
   crtTag: string;
   crtDesc: string;
+  focusCrtDesc?: string;
+  chillCrtDesc?: string;
 }
 
 export interface WorkItem {
@@ -26,19 +30,23 @@ export const HOTSPOTS: HotspotItem[] = [
   {
     id: "window",
     label: "窗外天色",
+    focusLabel: "切到晴天",
+    chillLabel: "切到月夜",
     emoji: "🪟",
     x: 9,
     y: 44,
     action: "toggle-mode",
     crtTag: "ENV // SKY_SWITCH",
     crtDesc: "点击切换 🌙月夜搞 AI / ☀️晴天自然醒",
+    focusCrtDesc: "点一下拉开晴天蓝天白云 · 睡到自然醒",
+    chillCrtDesc: "点一下切到月夜星空 + 开台灯 · 认真搞 AI",
   },
   {
     id: "cow",
     label: "关于露露",
     emoji: "🐮",
     x: 30,
-    y: 78,
+    y: 69,
     action: "about",
     crtTag: "EXE // ABOUT_LULU",
     crtDesc: "勇敢牛牛 · 设计出身的 AI 产品探索者",
@@ -57,8 +65,8 @@ export const HOTSPOTS: HotspotItem[] = [
     id: "radio",
     label: "AI 实验室",
     emoji: "📻",
-    x: 94,
-    y: 68,
+    x: 91,
+    y: 61,
     action: "ailab",
     crtTag: "WAV // AI_LAB_RADIO",
     crtDesc: "正在折腾的 Agent 脑洞与个人小玩具",
@@ -67,8 +75,8 @@ export const HOTSPOTS: HotspotItem[] = [
     id: "dumbbell",
     label: "养成系日常",
     emoji: "💙",
-    x: 91,
-    y: 86,
+    x: 90,
+    y: 90,
     action: "daily",
     crtTag: "ROM // DAILY_STATS",
     crtDesc: "力量训练 · 温水调养 · 反差感拉满",
@@ -77,8 +85,8 @@ export const HOTSPOTS: HotspotItem[] = [
     id: "compass",
     label: "松弛签 & 留言",
     emoji: "🧭",
-    x: 82,
-    y: 83,
+    x: 81,
+    y: 76,
     action: "compass",
     crtTag: "TXT // COMPASS_NOTES",
     crtDesc: "抽一句今日松弛签，顺便留张小纸条",
@@ -86,22 +94,26 @@ export const HOTSPOTS: HotspotItem[] = [
   {
     id: "lamp",
     label: "开关台灯",
+    focusLabel: "关灯看晴天",
+    chillLabel: "开灯搞 AI",
     emoji: "💡",
     x: 80,
     y: 47,
     action: "toggle-mode",
     crtTag: "HW // BANKER_LAMP",
     crtDesc: "点击开关晴空蓝台灯，切换桌面光影",
+    focusCrtDesc: "点一下关掉台灯，回到晴天多巴胺书桌",
+    chillCrtDesc: "点一下点亮晴空蓝台灯，进入深夜专注模式",
   },
   {
     id: "cat-frame",
     label: "灵感相册",
     emoji: "🐱",
     x: 71,
-    y: 75,
+    y: 63,
     action: "gallery",
     crtTag: "IMG // MY_GALLERY",
-    crtDesc: "猫咪、海边、日漫与 K-POP 收藏夹",
+    crtDesc: "作品集海报、个人写真与灵感收藏夹",
   },
   {
     id: "poster-portfolio",

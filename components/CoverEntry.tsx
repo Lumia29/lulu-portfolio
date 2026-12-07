@@ -19,6 +19,8 @@ interface CoverEntryProps {
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_DRAWER = [0.32, 0.72, 0, 1] as const;
 
+const WELCOME_HINT = "嗨～戳戳我试试，或按下方进入书桌 🥛";
+
 const BOOP_LINES = [
   "点下面进去看看我的书桌呀 🥛",
   "别戳啦，头发要乱了 🐮",
@@ -36,9 +38,10 @@ export function CoverEntry({ onEnter, onJumpToWindow }: CoverEntryProps) {
   const prefersReducedMotion = useReducedMotion();
   const [isButtonHovered, setIsButtonHovered] = useState(false);
   const [boopCount, setBoopCount] = useState(0);
-  const [showBubble, setShowBubble] = useState(false);
+  const [bubbleText, setBubbleText] = useState<string | null>(null);
   const [isBlinking, setIsBlinking] = useState(false);
 
+  const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -115,9 +118,17 @@ export function CoverEntry({ onEnter, onJumpToWindow }: CoverEntryProps) {
     };
   }, [prefersReducedMotion]);
 
-  // 卸载时清理所有计时器
+  // 初次进入封面 1.4s 后轻冒一次欢迎气泡，引导陌生访客发现可戳彩蛋
   useEffect(() => {
+    welcomeTimerRef.current = setTimeout(() => {
+      setBubbleText(WELCOME_HINT);
+      bubbleTimerRef.current = setTimeout(() => {
+        setBubbleText(null);
+      }, 2800);
+    }, 1400);
+
     return () => {
+      if (welcomeTimerRef.current) clearTimeout(welcomeTimerRef.current);
       if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
       if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
     };
@@ -125,12 +136,18 @@ export function CoverEntry({ onEnter, onJumpToWindow }: CoverEntryProps) {
 
   // 连续点击可中断：每次点击清理旧 timer，避免前一次延迟把新气泡提前关掉
   const handleBoop = () => {
-    setBoopCount((c) => c + 1);
-    setShowBubble(true);
+    if (welcomeTimerRef.current) {
+      clearTimeout(welcomeTimerRef.current);
+      welcomeTimerRef.current = null;
+    }
+
+    const nextCount = boopCount + 1;
+    setBoopCount(nextCount);
+    setBubbleText(BOOP_LINES[(nextCount - 1) % BOOP_LINES.length]);
 
     if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
     bubbleTimerRef.current = setTimeout(() => {
-      setShowBubble(false);
+      setBubbleText(null);
     }, 2400);
 
     if (!prefersReducedMotion) {
@@ -233,10 +250,11 @@ export function CoverEntry({ onEnter, onJumpToWindow }: CoverEntryProps) {
           className="relative mt-8 sm:mt-10 w-full max-w-[460px] flex flex-col items-center"
           style={{ perspective: 900 }}
         >
-          {/* 点击触发的小气泡彩蛋（对称出入场，不从 scale(0) 弹出） */}
-          <AnimatePresence>
-            {showBubble && (
+          {/* 首次轻引导 / 点击触发的小气泡彩蛋 */}
+          <AnimatePresence mode="wait">
+            {bubbleText && (
               <motion.div
+                key={bubbleText}
                 initial={
                   prefersReducedMotion
                     ? { opacity: 0 }
@@ -249,9 +267,9 @@ export function CoverEntry({ onEnter, onJumpToWindow }: CoverEntryProps) {
                     : { opacity: 0, y: 6, scale: 0.94 }
                 }
                 transition={{ duration: 0.18, ease: EASE_OUT }}
-                className="absolute -top-9 z-20 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
+                className="absolute -top-10 z-20 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
               >
-                {BOOP_LINES[boopCount % BOOP_LINES.length]}
+                {bubbleText}
               </motion.div>
             )}
           </AnimatePresence>

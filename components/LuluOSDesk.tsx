@@ -13,6 +13,7 @@ import {
   Send,
   ArrowUpLeft,
   ArrowUpRight,
+  QrCode,
 } from "lucide-react";
 import { RetroWindow } from "./RetroWindow";
 import { CoverEntry } from "./CoverEntry";
@@ -28,10 +29,19 @@ import {
 } from "@/data/luluData";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const COVER_SEEN_KEY = "lulu_os_cover_seen";
+const NOTES_STORAGE_KEY = "lulu_os_guestbook_notes";
+
+interface GuestNote {
+  id: number;
+  author: string;
+  text: string;
+  color: string;
+}
 
 export function LuluOSDesk() {
   const prefersReducedMotion = useReducedMotion();
-  // 控制是否显示封面入口
+  // 控制是否显示封面入口（同会话内从项目详情页返回时自动跳过封面）
   const [showCover, setShowCover] = useState(true);
   // 默认月夜开灯模式（focus），与深色封面过渡最自然高级
   const [mode, setMode] = useState<Mode>("focus");
@@ -40,16 +50,40 @@ export function LuluOSDesk() {
   const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
   const [zOrder, setZOrder] = useState<WindowId[]>([]);
   const [clock, setClock] = useState("22:15");
+  const [showWechatQr, setShowWechatQr] = useState(false);
 
   // 罗盘抽签 & 留言状态
   const [fortune, setFortune] = useState(FORTUNE_QUOTES[0]);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [notes, setNotes] = useState(INITIAL_NOTES);
+  const [notes, setNotes] = useState<GuestNote[]>(INITIAL_NOTES);
   const [noteInput, setNoteInput] = useState("");
   const [authorInput, setAuthorInput] = useState("");
 
   const jumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fortuneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 读取会话封面记忆与本地留言
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(COVER_SEEN_KEY) === "1") {
+        setShowCover(false);
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+
+    try {
+      const saved = window.localStorage.getItem(NOTES_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as GuestNote[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setNotes(parsed);
+        }
+      }
+    } catch {
+      // ignore invalid JSON or storage restrictions
+    }
+  }, []);
 
   useEffect(() => {
     const updateClock = () => {
@@ -67,12 +101,37 @@ export function LuluOSDesk() {
     return () => clearInterval(timer);
   }, []);
 
+  // 按 Esc 快速关闭最顶层弹窗
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setZOrder((prev) => {
+        if (prev.length === 0) return prev;
+        const topId = prev[prev.length - 1];
+        setOpenWindows((wins) => wins.filter((w) => w !== topId));
+        return prev.slice(0, -1);
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   useEffect(() => {
     return () => {
       if (jumpTimerRef.current) clearTimeout(jumpTimerRef.current);
       if (fortuneTimerRef.current) clearTimeout(fortuneTimerRef.current);
     };
   }, []);
+
+  const dismissCover = () => {
+    setShowCover(false);
+    try {
+      window.sessionStorage.setItem(COVER_SEEN_KEY, "1");
+    } catch {
+      // ignore storage restrictions
+    }
+  };
 
   const openApp = (id: WindowId) => {
     setOpenWindows((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -97,7 +156,7 @@ export function LuluOSDesk() {
   };
 
   const handleJumpFromCover = (id: "about" | "works") => {
-    setShowCover(false);
+    dismissCover();
     if (jumpTimerRef.current) clearTimeout(jumpTimerRef.current);
     jumpTimerRef.current = setTimeout(
       () => openApp(id),
@@ -119,20 +178,34 @@ export function LuluOSDesk() {
     e.preventDefault();
     if (!noteInput.trim()) return;
     const palette = ["#FEF9C3", "#E0F2FE", "#FCE7F3", "#DCFCE7"];
-    setNotes((prev) => [
-      {
-        id: Date.now(),
-        author: authorInput.trim() || "匿名访客",
-        text: noteInput.trim(),
-        color: palette[prev.length % palette.length],
-      },
-      ...prev,
-    ]);
+    setNotes((prev) => {
+      const updated = [
+        {
+          id: Date.now(),
+          author: authorInput.trim() || "匿名访客",
+          text: noteInput.trim(),
+          color: palette[prev.length % palette.length],
+        },
+        ...prev,
+      ];
+      try {
+        window.localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage restrictions
+      }
+      return updated;
+    });
     setNoteInput("");
     setAuthorInput("");
   };
 
   const isFocus = mode === "focus";
+
+  const getSpotLabel = (spot: HotspotItem) =>
+    isFocus ? spot.focusLabel ?? spot.label : spot.chillLabel ?? spot.label;
+
+  const getSpotCrtDesc = (spot: HotspotItem) =>
+    isFocus ? spot.focusCrtDesc ?? spot.crtDesc : spot.chillCrtDesc ?? spot.crtDesc;
 
   return (
     <div
@@ -144,7 +217,7 @@ export function LuluOSDesk() {
       <AnimatePresence>
         {showCover && (
           <CoverEntry
-            onEnter={() => setShowCover(false)}
+            onEnter={dismissCover}
             onJumpToWindow={handleJumpFromCover}
           />
         )}
@@ -176,18 +249,66 @@ export function LuluOSDesk() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* 昼夜切换 */}
-          <button
-            onClick={() => setMode((m) => (m === "focus" ? "chill" : "focus"))}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-[background-color,border-color,color] duration-200 ease-[var(--ease-out)] cursor-pointer border ${
+          {/* 双段式昼夜切换开关（桌面端 & 移动端一眼可识别） */}
+          <div
+            role="group"
+            aria-label="切换白天晴天或深夜开灯模式"
+            className={`relative inline-flex items-center p-0.5 rounded-full border text-xs font-medium ${
               isFocus
-                ? "bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border-amber-300/25"
-                : "bg-sky-500/10 hover:bg-sky-500/18 text-sky-900 border-sky-700/15"
+                ? "bg-white/6 border-white/12"
+                : "bg-slate-900/5 border-slate-900/10"
             }`}
           >
-            {isFocus ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-            <span>{isFocus ? "认真搞 AI" : "睡到自然醒"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setMode("chill")}
+              aria-pressed={!isFocus}
+              className={`relative z-10 flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors duration-200 ease-[var(--ease-out)] cursor-pointer ${
+                !isFocus
+                  ? "text-slate-900"
+                  : "text-white/55 hover:text-white/85"
+              }`}
+            >
+              {!isFocus && (
+                <motion.span
+                  layoutId="desk-mode-pill"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.12 }
+                      : { type: "spring", duration: 0.32, bounce: 0.12 }
+                  }
+                  className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
+                />
+              )}
+              <Sun className="w-3.5 h-3.5 text-amber-500" />
+              <span>晴天</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMode("focus")}
+              aria-pressed={isFocus}
+              className={`relative z-10 flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors duration-200 ease-[var(--ease-out)] cursor-pointer ${
+                isFocus
+                  ? "text-amber-100"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {isFocus && (
+                <motion.span
+                  layoutId="desk-mode-pill"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.12 }
+                      : { type: "spring", duration: 0.32, bounce: 0.12 }
+                  }
+                  className="absolute inset-0 rounded-full bg-amber-400/20 border border-amber-300/35 -z-10"
+                />
+              )}
+              <Moon className="w-3.5 h-3.5 text-amber-300" />
+              <span>深夜</span>
+            </button>
+          </div>
 
           {/* 纯享画面 / 显示入口 */}
           <button
@@ -258,15 +379,15 @@ export function LuluOSDesk() {
             }`}
           />
 
-          {/* 3. 中央活的 CRT 屏幕 */}
+          {/* 3. 中央活的 CRT 屏幕（精准贴合黑色内框） */}
           <div
             style={{
-              left: "38.2%",
-              top: "36.2%",
-              width: "23.6%",
-              height: "31.5%",
+              left: "38.8%",
+              top: "36.9%",
+              width: "22.4%",
+              height: "30.8%",
             }}
-            className="absolute rounded-[10px] overflow-hidden flex flex-col justify-between p-2.5 sm:p-4 text-sky-100 bg-[#081530]/65 backdrop-blur-[1px] border border-sky-400/20 shadow-[inset_0_0_24px_rgba(56,189,248,0.22)]"
+            className="absolute rounded-[8px] overflow-hidden flex flex-col justify-between p-2.5 sm:p-4 text-sky-100 bg-[#081530]/65 backdrop-blur-[1px] border border-sky-400/20 shadow-[inset_0_0_24px_rgba(56,189,248,0.22)]"
           >
             <div
               className="pointer-events-none absolute inset-0 opacity-20"
@@ -302,7 +423,7 @@ export function LuluOSDesk() {
                       {hoveredSpot.crtTag}
                     </div>
                     <div className="text-[11px] sm:text-sm font-bold leading-snug text-white">
-                      {hoveredSpot.crtDesc}
+                      {getSpotCrtDesc(hoveredSpot)}
                     </div>
                   </motion.div>
                 ) : (
@@ -329,49 +450,68 @@ export function LuluOSDesk() {
               </AnimatePresence>
             </div>
 
-            <div className="relative z-10 flex items-center justify-between text-[8px] sm:text-[10px] font-mono text-sky-300/75">
-              <span>CLICK OBJECTS ↗</span>
-              <span>v3.1</span>
+            <div className="relative z-10 flex items-center justify-between text-[8px] sm:text-[10px] font-mono text-sky-300/80">
+              <span className="truncate">点台灯切昼夜 · 点物件探索</span>
+              <span className="hidden md:inline shrink-0 ml-1">v3.2</span>
             </div>
           </div>
 
-          {/* 4. 桌面呼吸热点（磨砂玻璃胶囊，精细指针悬停保护 + 减弱动态适配） */}
-          {HOTSPOTS.map((spot, idx) => (
-            <motion.button
-              key={spot.id}
-              onClick={() => handleSpotClick(spot)}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setHoveredSpot(spot);
-              }}
-              onPointerLeave={() => setHoveredSpot(null)}
-              style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-              animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
-              transition={
-                prefersReducedMotion
-                  ? undefined
-                  : {
-                      duration: 3.2 + (idx % 3) * 0.5,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }
-              }
-              className="hidden sm:flex absolute -translate-x-1/2 -translate-y-1/2 items-center cursor-pointer group z-20"
-            >
-              {showHotspots ? (
-                <span className="hover-capsule flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/65 hover:bg-slate-900/90 backdrop-blur-md text-white/95 border border-white/20 text-xs font-medium shadow-[0_8px_20px_rgba(0,0,0,0.28)] whitespace-nowrap">
-                  <span>{spot.emoji}</span>
-                  <span>{spot.label}</span>
-                </span>
-              ) : (
-                <span className="hover-capsule relative flex h-5 w-5 items-center justify-center">
-                  {!prefersReducedMotion && (
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300/70" />
-                  )}
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)]" />
-                </span>
-              )}
-            </motion.button>
-          ))}
+          {/* 4. 桌面呼吸热点（昼夜机关带暖金微光描边，与应用窗口区分） */}
+          {HOTSPOTS.map((spot, idx) => {
+            const isEnvToggle = spot.action === "toggle-mode";
+            return (
+              <motion.button
+                key={spot.id}
+                onClick={() => handleSpotClick(spot)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") setHoveredSpot(spot);
+                }}
+                onPointerLeave={() => setHoveredSpot(null)}
+                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
+                transition={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        duration: 3.2 + (idx % 3) * 0.5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }
+                }
+                className="hidden sm:flex absolute -translate-x-1/2 -translate-y-1/2 items-center cursor-pointer group z-20"
+              >
+                {showHotspots ? (
+                  <span
+                    className={`hover-capsule flex items-center gap-1.5 px-3 py-1 rounded-full backdrop-blur-md text-xs font-medium whitespace-nowrap ${
+                      isEnvToggle
+                        ? isFocus
+                          ? "bg-slate-900/75 hover:bg-slate-900/95 text-amber-100 border border-amber-300/50 shadow-[0_0_18px_rgba(251,191,36,0.28)]"
+                          : "bg-slate-900/70 hover:bg-slate-900/90 text-sky-50 border border-sky-300/55 shadow-[0_0_18px_rgba(56,189,248,0.28)]"
+                        : "bg-slate-900/65 hover:bg-slate-900/90 text-white/95 border border-white/20 shadow-[0_8px_20px_rgba(0,0,0,0.28)]"
+                    }`}
+                  >
+                    <span>{spot.emoji}</span>
+                    <span>{getSpotLabel(spot)}</span>
+                  </span>
+                ) : (
+                  <span className="hover-capsule relative flex h-5 w-5 items-center justify-center">
+                    {!prefersReducedMotion && (
+                      <span
+                        className={`animate-ping absolute inline-flex h-full w-full rounded-full ${
+                          isEnvToggle ? "bg-amber-300/85" : "bg-white/60"
+                        }`}
+                      />
+                    )}
+                    <span
+                      className={`relative inline-flex rounded-full h-2.5 w-2.5 shadow-[0_0_10px_rgba(255,255,255,0.9)] ${
+                        isEnvToggle ? "bg-amber-200" : "bg-white"
+                      }`}
+                    />
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
         </div>
 
         {/* 移动端快捷 Dock */}
@@ -438,7 +578,39 @@ export function LuluOSDesk() {
                   </p>
                 ))}
               </div>
-              <div className="flex items-center justify-between gap-2 pt-1">
+
+              <AnimatePresence>
+                {showWechatQr && (
+                  <motion.div
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="rounded-xl border border-slate-200/80 bg-white p-3.5 flex items-center gap-3.5 shadow-sm"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/wechat-qr.jpg"
+                      alt="刘露露微信二维码"
+                      className="w-24 h-24 rounded-lg object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="space-y-1">
+                      <div className="text-xs font-semibold text-slate-900">扫码加微信聊一聊</div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        欢迎交流 AI 产品、模型策略、独立开发或工作机会。
+                      </p>
+                      <a
+                        href="mailto:henry135235@gmail.com"
+                        className="inline-block text-[11px] font-mono text-sky-700 underline underline-offset-4"
+                      >
+                        henry135235@gmail.com
+                      </a>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                 <Link
                   href="/about"
                   className="text-xs font-medium text-slate-500 hover:text-slate-900 underline underline-offset-4 transition-colors duration-150 ease-[var(--ease-out)]"
@@ -446,12 +618,14 @@ export function LuluOSDesk() {
                   完整关于页 →
                 </Link>
                 <div className="flex items-center gap-2">
-                  <Link
-                    href="/contact"
-                    className="px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors duration-150 ease-[var(--ease-out)]"
+                  <button
+                    type="button"
+                    onClick={() => setShowWechatQr((v) => !v)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors duration-150 ease-[var(--ease-out)] cursor-pointer"
                   >
-                    联系我
-                  </Link>
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>{showWechatQr ? "收起微信" : "微信"}</span>
+                  </button>
                   <a
                     href="/resume.pdf"
                     target="_blank"
@@ -620,26 +794,32 @@ export function LuluOSDesk() {
                 </button>
               </div>
 
-              <form onSubmit={handleAddNote} className="flex gap-2">
-                <input
-                  value={authorInput}
-                  onChange={(e) => setAuthorInput(e.target.value)}
-                  placeholder="昵称"
-                  className="w-24 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-slate-400 transition-colors duration-150 ease-[var(--ease-out)]"
-                />
-                <input
-                  value={noteInput}
-                  onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="留张小纸条..."
-                  className="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-slate-400 transition-colors duration-150 ease-[var(--ease-out)]"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </form>
+              <div className="space-y-1.5">
+                <form onSubmit={handleAddNote} className="flex gap-2">
+                  <input
+                    value={authorInput}
+                    onChange={(e) => setAuthorInput(e.target.value)}
+                    placeholder="昵称"
+                    className="w-24 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-slate-400 transition-colors duration-150 ease-[var(--ease-out)]"
+                  />
+                  <input
+                    value={noteInput}
+                    onChange={(e) => setNoteInput(e.target.value)}
+                    placeholder="留张小纸条..."
+                    className="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-slate-400 transition-colors duration-150 ease-[var(--ease-out)]"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="发送便签"
+                    className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+                <p className="text-[11px] text-slate-400">
+                  本地便签墙 · 写下的小纸条会自动保存在你当前浏览器里
+                </p>
+              </div>
 
               <div className="space-y-2">
                 {notes.map((n) => (
@@ -668,24 +848,63 @@ export function LuluOSDesk() {
             onClose={() => closeApp("gallery")}
             onFocus={() => focusApp("gallery")}
           >
-            <div className="space-y-3">
-              <p className="text-xs text-slate-500">
-                把你的猫咪照、海边旅行拍立得、日漫和 K-POP 收藏放进{" "}
-                <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                  public/gallery/
-                </code>{" "}
-                即可在这里展示。
+            <div className="space-y-3.5">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                工作之外给灵感充电的角落：Y2K 视觉海报、海边光线、毛茸茸小猫和写方案时的循环歌单。
               </p>
+
+              {/* 实景精选两张卡片 */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href="/images/lulu-poster.jpg"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group rounded-xl border border-slate-200/80 bg-white overflow-hidden shadow-sm transition-[border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:border-amber-300 hover:shadow-md"
+                >
+                  <div className="aspect-[4/5] overflow-hidden bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/lulu-poster.jpg"
+                      alt="Lulu Y2K 个人作品集海报"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="p-2.5">
+                    <div className="font-semibold text-xs text-slate-900">🎀 Y2K 个人海报</div>
+                    <div className="text-[11px] text-slate-500">书桌墙面同款高清原图 ↗</div>
+                  </div>
+                </a>
+
+                <Link
+                  href="/about"
+                  className="group rounded-xl border border-slate-200/80 bg-white overflow-hidden shadow-sm transition-[border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:border-amber-300 hover:shadow-md"
+                >
+                  <div className="aspect-[4/5] overflow-hidden bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/lulu-portrait.jpeg"
+                      alt="刘露露个人照片"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                  <div className="p-2.5">
+                    <div className="font-semibold text-xs text-slate-900">📸 日常留影</div>
+                    <div className="text-[11px] text-slate-500">进入完整关于页 →</div>
+                  </div>
+                </Link>
+              </div>
+
+              {/* 灵感关键词卡片 */}
               <div className="grid grid-cols-2 gap-2.5">
                 {[
                   { title: "🐱 桌面小猫", note: "紫色爱心相框里的常驻嘉宾" },
-                  { title: "🌊 海边旅行", note: "晴天看海最治愈" },
-                  { title: "🎬 私藏日漫", note: "清新治愈系画风爱好者" },
-                  { title: "💿 K-POP 单曲循环", note: "写方案时的最佳 BGM" },
+                  { title: "🌊 海边旅行", note: "晴天看海与温柔日落最治愈" },
+                  { title: "🎬 私藏动画", note: "清新治愈系色彩与分镜爱好者" },
+                  { title: "💿 K-POP 单曲循环", note: "画原型和写策略时的最佳 BGM" },
                 ].map((card) => (
                   <div
                     key={card.title}
-                    className="rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-1 shadow-sm"
+                    className="rounded-xl border border-slate-200/80 bg-white p-3 space-y-1 shadow-sm"
                   >
                     <div className="font-semibold text-xs text-slate-900">{card.title}</div>
                     <div className="text-[11px] text-slate-500">{card.note}</div>

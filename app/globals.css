@@ -1,3 +1,9 @@
+@layer theme, legacy, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Original lulu-portfolio styles isolated in @layer legacy (no Tailwind Preflight) */
+@layer legacy {
 :root {
   --bg: #f6f7fc;
   --surface: rgba(255, 255, 255, 0.82);
@@ -961,4 +967,88 @@ body {
 .capability-item h3 {
   font-size: 1rem;
   line-height: 1.5;
+}
+
+}
+
+/* LULU.OS motion tokens & scoped reset (only applies inside .lulu-os-root) */
+@layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .lulu-os-root *,
+  .lulu-os-root ::before,
+  .lulu-os-root ::after {
+    border-width: 0;
+    border-style: solid;
+  }
+
+  .lulu-os-root h1,
+  .lulu-os-root h2,
+  .lulu-os-root h3,
+  .lulu-os-root p,
+  .lulu-os-root ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  .lulu-os-root ul {
+    list-style: none;
+  }
+
+  .lulu-os-root button {
+    background-color: transparent;
+    color: inherit;
+    padding: 0;
+  }
+}
+
+/* Pointer-gated hover protection for LULU.OS */
+.hover-lift {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.hover-lift:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+}
+
+.hover-capsule {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.hover-capsule:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-capsule:hover {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-lift,
+  .hover-capsule {
+    transition-property: background-color, border-color, color, opacity;
+  }
+
+  .hover-lift:hover,
+  .hover-lift:active,
+  .hover-capsule:hover,
+  .hover-capsule:active {
+    transform: none;
+  }
 }
